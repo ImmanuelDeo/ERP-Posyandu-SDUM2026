@@ -6,20 +6,20 @@ const handler = source.slice(source.indexOf('  const handleSubmit ='), source.in
 const child = { id: 'new-child', tglLahir: '2024-01-01', history: [] };
 const tenant = { children: [child] };
 const state = {};
-const setters = ['setError', 'setSavedChild', 'setSelectedChildId', 'setSavedMeasurement', 'setSavedPrevMeasurement', 'setShowResultModal', 'setBb', 'setTb', 'setLk', 'setLila'];
+const setters = ['setError', 'setSavedChild', 'setSelectedChildId', 'setSavedMeasurement', 'setSavedPrevMeasurement', 'setShowResultModal', 'setBb', 'setTb', 'setLk', 'setLila', 'setLayanan', 'setShowLayanan'];
 function submit(save, selectedChildId = '') {
   const activeChildId = tenant.children.some(c => c.id === selectedChildId) ? selectedChildId : tenant.children[0]?.id || '';
-  const names = ['tenant', 'selectedChildId', 'activeChildId', 'bb', 'tb', 'lk', 'lila', 'examDate', 'ageInMonths', 'addMeasurement', ...setters];
-  return Function(...names, `${handler}; return handleSubmit;`)(tenant, selectedChildId, activeChildId, '5.12', '60', '40', '12', '2024-03-01', ageInMonths, save, ...setters.map(key => value => { state[key] = value; }))({ preventDefault() {} });
+  const names = ['tenant', 'selectedChildId', 'activeChildId', 'bb', 'tb', 'lk', 'lila', 'layanan', 'emptyLayanan', 'examDate', 'ageInMonths', 'addMeasurement', ...setters];
+  return Function(...names, `${handler}; return handleSubmit;`)(tenant, selectedChildId, activeChildId, '5.12', '60', '40', '12', {}, () => ({}), '2024-03-01', ageInMonths, save, ...setters.map(key => value => { state[key] = value; }))({ preventDefault() {} });
 }
 let saved;
-submit((id, data) => { saved = { id, data }; return true; });
+await submit((id, data) => { saved = { id, data }; return true; });
 assert.equal(saved.id, child.id);
 assert.equal(saved.data.bb, 5.12);
 assert.equal(state.setShowResultModal, true);
 assert.equal(state.setError, '');
-submit(() => false);
+await submit(async () => false);
 assert.equal(state.setError, 'Data tidak berhasil disimpan.');
-submit(() => { throw new Error('Pemeriksaan pada tanggal ini sudah ada.'); });
+await submit(async () => { throw new Error('Pemeriksaan pada tanggal ini sudah ada.'); });
 assert.equal(state.setError, 'Pemeriksaan pada tanggal ini sudah ada.');
 console.log('InputUkur: late-loaded child selection, decimal values, successful save and precise save failures passed.');

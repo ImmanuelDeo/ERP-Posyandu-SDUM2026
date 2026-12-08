@@ -1,5 +1,7 @@
 // src/components/Tentang.jsx
 import React from 'react';
+import { isDemo } from '../context/AuthContext';
+import { DEMO_NOTICE } from '../services/demoStore';
 import {
   ArrowLeft,
   Sparkles,
@@ -46,7 +48,7 @@ export default function Tentang({ onBack }) {
 
           <div className="bg-white/90 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-slate-200/80 shadow-xs flex items-center">
             <img
-              src="/tup-x-s1ds.png.webp"
+              src={`${import.meta.env.BASE_URL}tup-x-s1ds.png.webp`}
               alt="Logo Telkom University Purwokerto dan S1 Sains Data"
               className="h-7 sm:h-8 w-auto object-contain"
             />
@@ -60,6 +62,7 @@ export default function Tentang({ onBack }) {
             <span>Profil & Informasi Sistem</span>
           </div>
 
+          {isDemo && <p className="bg-amber-100 rounded-xl p-4 text-sm font-bold">{DEMO_NOTICE}. Hanya simulasi, bukan penyimpanan rekam kesehatan nyata.</p>}
           <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl font-bold text-teal-950 leading-tight">
             Tentang Posyandu Cerdas
           </h1>
@@ -85,7 +88,7 @@ export default function Tentang({ onBack }) {
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               Posyandu Cerdas adalah platform pengelolaan posyandu berbasis web yang menyederhanakan alur pelayanan posyandu balita.
               Sistem ini mencakup registrasi data balita, pencatatan hasil pengukuran fisik berkala, pemantauan kurva Kartu Menuju Sehat (KMS),
-              serta penyediaan portal rekapitulasi data yang dapat diakses langsung oleh orang tua secara aman.
+              serta penyediaan portal rekapitulasi data bagi orang tua.
             </p>
           </article>
 

@@ -1,8 +1,8 @@
 # ERP Posyandu Terpadu — SDUM 2026
 
-> **Status: prototipe pengembangan, bukan sistem produksi untuk data pasien.**
-> Runtime saat ini menyimpan data di localStorage. Client Supabase dan SQL adalah rancangan integrasi; mengisi `.env` saja belum mengaktifkan sinkronisasi, autentikasi, atau RLS. Label RLS pada UI belum membuktikan perlindungan server.
-> Kader dapat input pengukuran tanpa switch admin. Bagian role/arsitektur cloud di bawah adalah dokumentasi rencana lama, bukan fitur aktif.
+> **Status: siap demonstrasi dalam mode mandiri.** Build `VITE_OFFLINE_MODE=1` berjalan penuh tanpa server: data di localStorage perangkat, cadangan lewat ekspor Excel. Jalur cloud (Supabase Auth + RLS) sudah lengkap di kode dan migrasi, tetapi proyek Supabase lama (`fivmcffyshwgnzxctqqe`) tidak lagi aktif — pulihkan dulu sebelum memakai data pasien nyata. Lihat `docs/deploy-demo-github-pages.md`.
+>
+> Fitur yang berjalan: registrasi balita, input ukur + layanan, impor/ekspor Excel, rekap bulanan, lima grafik antropometri Permenkes 2/2020/WHO, portal orang tua baca-saja.
 
 ## Mulai berkolaborasi
 

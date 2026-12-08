@@ -280,7 +280,7 @@ export default function EnterPage({
         <div className="md:hidden absolute left-0 bottom-0 w-[420px] sm:w-[460px] h-[520px] pointer-events-none z-0 overflow-hidden rounded-tr-[200px]">
           {!step1ImgFailed ? (
             <img
-              src="/ilustrasi-first-enter-page.jpg"
+              src={`${import.meta.env.BASE_URL}ilustrasi-first-enter-page.jpg`}
               alt="Ilustrasi Ibu Kader dan Balita Posyandu"
               onError={() => setStep1ImgFailed(true)}
               className="w-full h-full object-cover object-left-bottom opacity-95 scale-110"
@@ -320,7 +320,7 @@ export default function EnterPage({
                   )}
                   <div className="bg-white/85 backdrop-blur-xs px-2.5 py-1 rounded-xl border border-slate-200/80 shadow-xs flex items-center">
                     <img
-                      src="/tup-x-s1ds.png.webp"
+                      src={`${import.meta.env.BASE_URL}tup-x-s1ds.png.webp`}
                       alt="Logo Telkom University Purwokerto dan S1 Sains Data"
                       className="h-6 sm:h-7 md:h-8 w-auto object-contain"
                     />
@@ -340,7 +340,7 @@ export default function EnterPage({
 
               {/* Deskripsi Sistem */}
               <p className="text-[15px] sm:text-[16px] md:text-[18px] leading-relaxed text-slate-600 max-w-md md:max-w-lg">
-                Sistem terintegrasi multi-posyandu dengan pemantauan fisik balita dan isolasi data aman per stand posyandu.
+                Sistem Posyandu Arca dengan pemantauan fisik balita dan akses akun terverifikasi.
               </p>
             </header>
 
@@ -362,7 +362,7 @@ export default function EnterPage({
               </button>
 
               <p className="text-center md:text-left text-[12px] font-medium text-slate-500">
-                Teknologi Multi-Tenant ERP Cloud • Sains Data Telkom University
+                Cloud Posyandu Arca • Sains Data Telkom University
               </p>
             </div>
           </div>
@@ -373,7 +373,7 @@ export default function EnterPage({
               <div className="w-full h-full rounded-[40px] overflow-hidden relative">
                 {!step1ImgFailed ? (
                   <img
-                    src="/ilustrasi-first-enter-page.jpg"
+                    src={`${import.meta.env.BASE_URL}ilustrasi-first-enter-page.jpg`}
                     alt="Ilustrasi Ibu Kader dan Balita Posyandu"
                     onError={() => setStep1ImgFailed(true)}
                     className="w-full h-full object-cover object-center scale-105"
@@ -449,7 +449,7 @@ export default function EnterPage({
             <div className="relative mx-auto w-full max-w-[340px] h-40 overflow-hidden rounded-2xl shadow-sm">
               {!step2ImgFailed ? (
                 <img
-                  src="/ilustrasi-step2.png"
+                  src={`${import.meta.env.BASE_URL}ilustrasi-step2.png`}
                   alt="Ilustrasi Layanan Posyandu"
                   onError={() => setStep2ImgFailed(true)}
                   className="w-full h-full object-cover object-center"
@@ -672,7 +672,7 @@ export default function EnterPage({
           {/* Footer Atribusi */}
           <footer className="mt-5 text-center">
             <p className="text-[12px] font-medium text-slate-500">
-              Teknologi Multi-Tenant ERP Cloud • Sains Data Telkom University
+              Cloud Posyandu Arca • Sains Data Telkom University
             </p>
           </footer>
         </main>

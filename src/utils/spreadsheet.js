@@ -1,9 +1,22 @@
 import * as XLSX from 'xlsx/xlsx.mjs';
 const { SSF } = XLSX;
 import { prepareChild, validateMeasurement, withMeasurements } from './childRecords.js';
+import { LAYANAN_FIELDS } from './layanan.js';
+import { statusAntropometri, STATUS_KEYS } from './nutritionStatus.js';
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_ROWS = 5000;
+
+// Kolom identitas + pemeriksaan mengikuti Kartu Bantu Pemeriksaan Bayi/Balita
+// Posyandu dan formulir Pemeriksaan Rutin Bulanan.
+export const IDENTITY_HEADERS = ['NIK', 'Nama Anak', 'Jenis Kelamin', 'Tanggal Lahir', 'Nama Orang Tua',
+  'No HP', 'Alamat', 'Dusun/RT/RW', 'Desa/Kelurahan', 'Panjang Badan Lahir (cm)', 'Berat Badan Lahir (kg)'];
+export const EXAM_HEADERS = ['Tanggal Pemeriksaan', 'Usia Bulan', 'BB (kg)', 'TB (cm)', 'LK (cm)', 'LiLA (cm)'];
+export const STATUS_HEADERS = STATUS_KEYS.map(([, label]) => label);
+export const LAYANAN_HEADERS = LAYANAN_FIELDS.map(field => field.label);
+export const HEADERS = [...IDENTITY_HEADERS, ...EXAM_HEADERS, ...STATUS_HEADERS, ...LAYANAN_HEADERS];
+const OPTIONAL_HEADERS = new Set([...STATUS_HEADERS, ...LAYANAN_HEADERS]);
+const REQUIRED_HEADERS = [...IDENTITY_HEADERS, ...EXAM_HEADERS.filter(header => header !== 'Usia Bulan')];
 
 export function parseWorkbook(bytes, existing = []) {
   if (!bytes?.byteLength || bytes.byteLength > MAX_FILE_BYTES) throw new Error('File wajib berisi data, maksimal 5 MB.');
@@ -12,14 +25,15 @@ export function parseWorkbook(bytes, existing = []) {
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet?.['!ref']) throw new Error('File kosong.');
   const range = XLSX.utils.decode_range(sheet['!fullref'] || sheet['!ref']);
-  if (range.e.r > MAX_ROWS || range.e.c >= HEADERS.length) throw new Error('Maksimal 5000 baris dan 13 kolom.');
+  if (range.e.r > MAX_ROWS || range.e.c >= HEADERS.length) throw new Error(`Maksimal 5000 baris dan ${HEADERS.length} kolom.`);
   for (const [key, cell] of Object.entries(sheet)) {
     if (!key.startsWith('!') && cell.f) throw new Error('Rumus Excel tidak diizinkan.');
   }
   const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true, blankrows: true });
   const headers = rows.shift()?.map(value => String(value).trim());
-  if (!headers || new Set(headers).size !== headers.length || HEADERS.filter(h => h !== 'Usia Bulan').some(h => !headers.includes(h)) || headers.some(h => !HEADERS.includes(h))) {
-    throw new Error('Kolom tidak sesuai template. Semua kolom wajib; Usia Bulan opsional.');
+  if (!headers || new Set(headers).size !== headers.length ||
+    REQUIRED_HEADERS.some(h => !headers.includes(h)) || headers.some(h => !HEADERS.includes(h))) {
+    throw new Error('Kolom tidak sesuai template. Unduh ulang template lalu isi kolom wajib; kolom status dan layanan opsional.');
   }
   const children = new Map();
   const date = value => {
@@ -35,14 +49,21 @@ export function parseWorkbook(bytes, existing = []) {
       const row = Object.fromEntries(headers.map((header, i) => [header, values[i] ?? '']));
       if (typeof row.NIK !== 'string' || !/^\d{16}$/.test(row.NIK.trim())) throw new Error('NIK wajib teks 16 digit. Atur format sel Text sebelum mengetik NIK.');
       if (typeof row['No HP'] !== 'string') throw new Error('No HP wajib teks agar nol awal tidak hilang.');
-      const child = prepareChild({ nik: row.NIK, nama: row['Nama Anak'], gender: String(row['Jenis Kelamin']).trim().toUpperCase(),
-        tglLahir: date(row['Tanggal Lahir']), namaOrtu: row['Nama Orang Tua'], telp: row['No HP'], alamat: row.Alamat }, existing);
+      const child = prepareChild({
+        nik: row.NIK, nama: row['Nama Anak'], gender: String(row['Jenis Kelamin']).trim().toUpperCase(),
+        tglLahir: date(row['Tanggal Lahir']), namaOrtu: row['Nama Orang Tua'], telp: row['No HP'],
+        alamat: row.Alamat, dusun: row['Dusun/RT/RW'], desa: row['Desa/Kelurahan'],
+        panjangLahir: row['Panjang Badan Lahir (cm)'], bbLahir: row['Berat Badan Lahir (kg)']
+      }, existing);
       const measurement = { tgl: date(row['Tanggal Pemeriksaan']) };
       for (const [key, header] of [['bb', 'BB (kg)'], ['tb', 'TB (cm)'], ['lk', 'LK (cm)'], ['lila', 'LiLA (cm)']]) {
         const value = row[header];
         if (!(typeof value === 'number' || (typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim())))) throw new Error(`${header} wajib angka desimal valid.`);
         measurement[key] = value;
       }
+      const layanan = {};
+      for (const field of LAYANAN_FIELDS) if (row[field.label] !== '') layanan[field.key] = row[field.label];
+      if (Object.keys(layanan).length) measurement.layanan = layanan;
       child.history = [validateMeasurement(child, measurement)];
       if (row['Usia Bulan'] !== undefined && row['Usia Bulan'] !== '' &&
         (!/^\d+$/.test(String(row['Usia Bulan'])) || Number(row['Usia Bulan']) !== child.history[0].usia)) {
@@ -62,12 +83,8 @@ export function parseWorkbook(bytes, existing = []) {
     }
   });
   if (!children.size) throw new Error('File kosong.');
-  return [...children.values()].map(child => {
-    return withMeasurements({ ...child, history: [] }, child.history);
-  });
+  return [...children.values()].map(child => withMeasurements({ ...child, history: [] }, child.history));
 }
-
-export const HEADERS = ['NIK', 'Nama Anak', 'Jenis Kelamin', 'Tanggal Lahir', 'Nama Orang Tua', 'No HP', 'Alamat', 'Tanggal Pemeriksaan', 'Usia Bulan', 'BB (kg)', 'TB (cm)', 'LK (cm)', 'LiLA (cm)'];
 
 function validDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-')) return false;
@@ -110,12 +127,21 @@ export function examinationRows(children, filter = '', query = '', gender = 'ALL
     String(a.child.id || a.child.nik || a.child.nama).localeCompare(String(b.child.id || b.child.nik || b.child.nama)));
 }
 
+export function rowValues({ child, measurement }) {
+  const status = measurement ? statusAntropometri(measurement, child.gender) : null;
+  return [String(child.nik || ''), child.nama, child.gender, child.tglLahir || '', child.namaOrtu || '',
+    String(child.telp || ''), child.alamat || '', child.dusun || '', child.desa || '',
+    child.panjangLahir ?? '', child.bbLahir ?? '', measurement?.tgl ?? '', measurement?.usia ?? '',
+    measurement?.bb ?? '', measurement?.tb ?? '', measurement?.lk ?? '', measurement?.lila ?? '',
+    ...STATUS_KEYS.map(([key]) => status?.[key]?.label ?? ''),
+    ...LAYANAN_FIELDS.map(field => measurement?.layanan?.[field.key] ?? '')];
+}
+
 export function createWorkbook(rows) {
-  const data = rows.map(({ child, measurement }) => [String(child.nik || ''), child.nama, child.gender,
-    child.tglLahir || '', child.namaOrtu || '', String(child.telp || ''), child.alamat || '',
-    measurement?.tgl ?? '', measurement?.usia ?? '', measurement?.bb ?? '', measurement?.tb ?? '', measurement?.lk ?? '', measurement?.lila ?? '']);
-  const sheet = XLSX.utils.aoa_to_sheet([HEADERS, ...data]);
-  sheet['!cols'] = [20, 32, 16, 18, 30, 20, 48, 22, 14, 12, 12, 12, 12].map(wch => ({ wch }));
+  const sheet = XLSX.utils.aoa_to_sheet([HEADERS, ...rows.map(rowValues)]);
+  sheet['!cols'] = HEADERS.map((header, index) => ({
+    wch: /Alamat|Nama Orang|Nama Anak|Topik|Rujukan/.test(header) ? 30 : index < 2 || /NIK|No HP|Tanggal/.test(header) ? 20 : 14
+  }));
   sheet['!autofilter'] = { ref: sheet['!ref'] };
   sheet['!rows'] = [{ hpt: 24 }];
   // Keep identifiers as text; measurements remain numeric for Excel analysis.

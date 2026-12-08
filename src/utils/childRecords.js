@@ -1,9 +1,12 @@
+import { normalizeLayanan } from './layanan.js';
+
 // Local record validation. Server must repeat these checks before cloud writes.
 export function ageInMonths(birth, date) {
   const b = new Date(`${birth}T00:00:00Z`), d = new Date(`${date}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birth || '') || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !Number.isFinite(+b) || !Number.isFinite(+d) || b.toISOString().slice(0, 10) !== birth || d.toISOString().slice(0, 10) !== date || d < b) throw new Error('Tanggal lahir atau pemeriksaan tidak valid.');
   return (d.getUTCFullYear() - b.getUTCFullYear()) * 12 + d.getUTCMonth() - b.getUTCMonth() - (d.getUTCDate() < b.getUTCDate() ? 1 : 0);
 }
+
 export function validateMeasurement(child, measurement) {
   const usia = ageInMonths(child.tglLahir, measurement.tgl);
   if (measurement.tgl > new Date().toISOString().slice(0, 10)) throw new Error('Tanggal pemeriksaan tidak boleh di masa depan.');
@@ -13,6 +16,8 @@ export function validateMeasurement(child, measurement) {
     if (measurement[key] === '' || measurement[key] == null || !Number.isFinite(value) || value < min || value > max) throw new Error(`Nilai ${key.toUpperCase()} harus antara ${min} dan ${max}.`);
     result[key] = value;
   }
+  const layanan = normalizeLayanan(measurement.layanan);
+  if (Object.keys(layanan).length) result.layanan = layanan;
   return result;
 }
 // Derive cached fields from sorted history, never increment a cached age.
@@ -40,9 +45,17 @@ export function prepareImportedChildren(inputs, existing = []) {
 
 export function prepareChild(input, existing = []) {
   const child = { id: crypto.randomUUID(), history: [] };
-  for (const key of ['nama', 'namaOrtu', 'nik', 'telp', 'alamat']) {
+  for (const key of ['nama', 'namaOrtu', 'nik', 'telp', 'alamat', 'dusun', 'desa']) {
     child[key] = String(input[key] || '').trim().replace(/\s+/g, ' ');
     if (child[key].length > (key === 'alamat' ? 500 : 120)) throw new Error('Data identitas terlalu panjang.');
+  }
+  // Data lahir sesuai Kartu Bantu Pemeriksaan Bayi/Balita Posyandu (opsional).
+  for (const [key, min, max] of [['panjangLahir', 30, 100], ['bbLahir', 0.5, 6.5]]) {
+    const raw = input[key];
+    if (raw === '' || raw == null) { child[key] = ''; continue; }
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < min || value > max) throw new Error(`${key === 'panjangLahir' ? 'Panjang badan lahir (cm)' : 'Berat badan lahir (kg)'} harus antara ${min} dan ${max}.`);
+    child[key] = value;
   }
   if (child.nama.length < 2 || child.namaOrtu.length < 2) throw new Error('Nama anak dan nama ibu wajib diisi.');
   if (child.nik && !/^\d{16}$/.test(child.nik)) throw new Error('NIK harus 16 digit, atau kosongkan jika belum tersedia.');

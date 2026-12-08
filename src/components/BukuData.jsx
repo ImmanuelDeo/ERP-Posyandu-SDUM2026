@@ -15,9 +15,12 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { examinationRows, examinationFilename, createWorkbook, parseWorkbook, MAX_FILE_BYTES } from '../utils/spreadsheet';
+import RekapBulanan from './RekapBulanan';
+
+const EMPTY_IDENTITY = { nama: '', namaOrtu: '', tglLahir: '', gender: 'L', nik: '', telp: '', alamat: '', dusun: '', desa: '', panjangLahir: '', bbLahir: '' };
 
 export default function BukuData({ onSelectChild }) {
-  const { getTenantData, importChildren, addChild } = useAuth();
+  const { getTenantData, importChildren, addChild, demo } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [genderFilter, setGenderFilter] = useState('ALL');
   const [dateRange, setDateRange] = useState({ from: '', to: '' });
@@ -33,7 +36,7 @@ export default function BukuData({ onSelectChild }) {
 
   // State Modal Registrasi Balita Baru (Identitas Tanpa Pengukuran)
   const [showAddModal, setShowAddModal] = useState(false);
-  const [newIdentity, setNewIdentity] = useState({ nama: '', namaOrtu: '', tglLahir: '', gender: 'L', nik: '', telp: '', alamat: '' });
+  const [newIdentity, setNewIdentity] = useState(EMPTY_IDENTITY);
   const [addError, setAddError] = useState('');
 
   const tenant = getTenantData();
@@ -56,14 +59,14 @@ export default function BukuData({ onSelectChild }) {
     XLSX.writeFile(createWorkbook([]), 'Template_Import_Balita_Posyandu.xlsx');
   };
 
-  const handleAddChild = (e) => {
+  const handleAddChild = async (e) => {
     e.preventDefault();
     setAddError('');
     try {
-      addChild(newIdentity, null);
+      await addChild(newIdentity, null);
       setShowAddModal(false);
       setImportSuccessMsg(`Berhasil mendaftarkan ${newIdentity.nama.trim()} ke ${tenant?.title || 'Posyandu'}. Pengukuran pertama bisa diisi lewat menu Input Ukur.`);
-      setNewIdentity({ nama: '', namaOrtu: '', tglLahir: '', gender: 'L', nik: '', telp: '', alamat: '' });
+      setNewIdentity(EMPTY_IDENTITY);
     } catch (error) {
       setAddError(error.message || 'Registrasi gagal. Data tidak disimpan.');
     }
@@ -89,7 +92,7 @@ export default function BukuData({ onSelectChild }) {
     }
   };
 
-  const handleConfirmImport = () => {
+  const handleConfirmImport = async () => {
     if (!importPreview.length) return;
     setImportError('');
     try {
@@ -99,7 +102,7 @@ export default function BukuData({ onSelectChild }) {
         (c.nama?.toLowerCase() === child.nama.toLowerCase() && c.tglLahir === child.tglLahir && c.namaOrtu?.toLowerCase() === child.namaOrtu.toLowerCase())))) {
         throw new Error('Data anak sudah terdaftar. Pilih ulang file; tidak ada data disimpan.');
       }
-      const addedCount = importChildren(importPreview);
+      const addedCount = await importChildren(importPreview);
       if (addedCount !== importPreview.length) throw new Error('Impor gagal. Data tidak disimpan.');
       setImportSuccessMsg(`Berhasil mengimpor ${addedCount} data balita ke ${tenant?.title || 'Posyandu'}.`);
       setImportPreview([]);
@@ -118,15 +121,16 @@ export default function BukuData({ onSelectChild }) {
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
-            onClick={() => { setShowAddModal(true); setAddError(''); }}
+            onClick={async () => { if (!demo) { setShowAddModal(true); setAddError(''); return; } try { await addChild(); setImportSuccessMsg('Anak demo bernomor tersimpan di cloud.'); setAddError(''); } catch (err) { setAddError(err.message); } }}
             className="h-9 px-3 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition"
             title="Daftarkan balita baru (identitas saja, tanpa pengukuran)"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            <span>Tambah Balita</span>
+            <span>{demo ? 'Tambah anak fiktif bernomor' : 'Tambah Balita'}</span>
           </button>
 
           <button
+            disabled={demo}
             onClick={() => setShowImportModal(true)}
             className="h-9 px-3 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs active:scale-95 transition"
             title="Import Data dari File Excel"
@@ -147,6 +151,7 @@ export default function BukuData({ onSelectChild }) {
         </div>
       </div>
 
+      {demo && <><p className="text-xs">Identitas otomatis: Anak Demo N / Ibu Demo N / 2025-01-15. Impor identitas dimatikan. Pengukuran hanya simulasi.</p>{addError && <p role="alert">{addError}</p>}{importSuccessMsg && <p role="status">{importSuccessMsg}</p>}</>}
       {/* Large Search Input */}
       <div className="relative">
         <input
@@ -205,6 +210,9 @@ export default function BukuData({ onSelectChild }) {
           Perempuan ({tenant?.children?.filter(c => c.gender === 'P').length || 0})
         </button>
       </div>
+
+      {/* Rekap satu bulan mengikuti formulir Posyandu */}
+      <RekapBulanan children={tenant?.children || []} tenantId={tenant?.id} />
 
       {/* Child Cards List - Responsive Grid 1 / 2 / 3 Kolom */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
@@ -320,7 +328,7 @@ export default function BukuData({ onSelectChild }) {
                 </button>
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Maksimal 5 MB / 5000 baris. NIK dan No HP wajib format teks. Tanggal gunakan YYYY-MM-DD atau tanggal Excel. NIK terdaftar dan pemeriksaan duplikat ditolak; seluruh file batal bila ada kesalahan. Semua kolom template wajib (Usia Bulan opsional), termasuk <code>NIK</code>, <code>Tanggal Pemeriksaan</code>, <code>Nama Anak</code>, <code>Jenis Kelamin (L/P)</code>, <code>Tanggal Lahir</code>, <code>Nama Orang Tua</code>, <code>BB (kg)</code>, <code>TB (cm)</code>, <code>LK (cm)</code>, <code>LiLA (cm)</code>.
+                Maksimal 5 MB / 5000 baris. NIK dan No HP wajib format teks. Tanggal gunakan YYYY-MM-DD atau tanggal Excel. NIK terdaftar dan pemeriksaan duplikat ditolak; seluruh file batal bila ada kesalahan. Kolom identitas mengikuti Kartu Bantu Posyandu: <code>NIK</code>, <code>Nama Anak</code>, <code>Jenis Kelamin (L/P)</code>, <code>Tanggal Lahir</code>, <code>Nama Orang Tua</code>, <code>No HP</code>, <code>Alamat</code>, <code>Dusun/RT/RW</code>, <code>Desa/Kelurahan</code>, <code>Panjang Badan Lahir (cm)</code>, <code>Berat Badan Lahir (kg)</code>. Kolom pemeriksaan: <code>Tanggal Pemeriksaan</code>, <code>Usia Bulan</code> (opsional), <code>BB (kg)</code>, <code>TB (cm)</code>, <code>LK (cm)</code>, <code>LiLA (cm)</code>. Kolom status gizi dan layanan (imunisasi, vitamin A, obat cacing, MP ASI, skrining TBC, perkembangan, penyuluhan, rujukan) opsional dan dihitung otomatis saat ekspor.
               </p>
             </div>
 
@@ -441,12 +449,17 @@ export default function BukuData({ onSelectChild }) {
                 ['tglLahir', 'Tanggal lahir *', 'date'],
                 ['nik', 'NIK anak (opsional)', 'text'],
                 ['telp', 'Telepon orang tua (opsional)', 'tel'],
-                ['alamat', 'Alamat (opsional)', 'text']
+                ['alamat', 'Alamat (opsional)', 'text'],
+                ['dusun', 'Dusun / RT / RW (opsional)', 'text'],
+                ['desa', 'Desa / Kelurahan (opsional)', 'text'],
+                ['panjangLahir', 'Panjang badan lahir cm (opsional)', 'number'],
+                ['bbLahir', 'Berat badan lahir kg (opsional)', 'number']
               ].map(([key, label, type]) => (
                 <label key={key} className="text-xs font-semibold space-y-1.5">
                   <span className="text-slate-700">{label}</span>
                   <input
                     type={type}
+                    step={type === 'number' ? '0.1' : undefined}
                     required={['nama', 'namaOrtu', 'tglLahir'].includes(key)}
                     maxLength={key === 'nik' ? 16 : key === 'alamat' ? 500 : 120}
                     value={newIdentity[key]}

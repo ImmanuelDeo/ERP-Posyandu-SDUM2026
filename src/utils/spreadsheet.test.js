@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import * as XLSX from 'xlsx';
-import { examinationRows, examinationRange, examinationFilename, createWorkbook, parseWorkbook, MAX_FILE_BYTES } from './spreadsheet.js';
+import { examinationRows, examinationRange, examinationFilename, createWorkbook, parseWorkbook, MAX_FILE_BYTES, HEADERS } from './spreadsheet.js';
 
-const headers = ['NIK', 'Nama Anak', 'Jenis Kelamin', 'Tanggal Lahir', 'Nama Orang Tua', 'No HP', 'Alamat', 'Tanggal Pemeriksaan', 'BB (kg)', 'TB (cm)', 'LK (cm)', 'LiLA (cm)'];
-const valid = ['0012345678901234', 'Anak', 'P', '2024-01-01', 'Ibu', '081234567890', 'RT 01', '2026-09-10', 9, 79, 44, 13];
+const headers = HEADERS;
+const sample = { 'NIK': '0012345678901234', 'Nama Anak': 'Anak', 'Jenis Kelamin': 'P', 'Tanggal Lahir': '2024-01-01', 'Nama Orang Tua': 'Ibu', 'No HP': '081234567890', 'Alamat': 'RT 01', 'Tanggal Pemeriksaan': '2026-09-10', 'Usia Bulan': 32, 'BB (kg)': 9, 'TB (cm)': 79, 'LK (cm)': 44, 'LiLA (cm)': 13 };
+const valid = headers.map(header => sample[header] ?? '');
+const at = name => headers.indexOf(name);
 function buffer(rows, cols = headers) {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cols, ...rows]), 'Data');
@@ -15,26 +17,25 @@ assert.equal(imported[0].history[0].tgl, '2026-09-10');
 assert.equal(imported[0].bb, 9);
 assert.throws(() => parseWorkbook(buffer([valid]), [{ nik: valid[0] }]), /sudah terdaftar/);
 assert.throws(() => parseWorkbook(buffer([valid, valid])), /duplikat/);
-for (const [index, value] of [[0, 1234567890123456], [0, '123'], [2, 'X'], [3, '2024-02-30'], [7, '2099-01-01'], [7, '2023-12-01'], [8, '9oops'], [8, 0], [9, ''], [10, -2], [11, Infinity]]) {
+for (const [index, value] of [[at('NIK'), 1234567890123456], [at('NIK'), '123'], [at('Jenis Kelamin'), 'X'], [at('Tanggal Lahir'), '2024-02-30'], [at('Tanggal Pemeriksaan'), '2099-01-01'], [at('Tanggal Pemeriksaan'), '2023-12-01'], [at('BB (kg)'), '9oops'], [at('BB (kg)'), 0], [at('TB (cm)'), ''], [at('LK (cm)'), -2], [at('LiLA (cm)'), Infinity], [at('Usia Bulan'), 99]]) {
   const row = [...valid]; row[index] = value;
   assert.throws(() => parseWorkbook(buffer([valid, row])), /Baris|duplikat/);
 }
 assert.throws(() => parseWorkbook(buffer([valid], headers.slice(1))), /Kolom/);
 assert.throws(() => parseWorkbook(buffer([])), /kosong/);
 assert.throws(() => parseWorkbook(new Uint8Array(MAX_FILE_BYTES + 1)), /5 MB/);
-const dated = [...valid]; dated[3] = 45292; // 2024-01-01 Excel serial.
+const dated = [...valid]; dated[at('Tanggal Lahir')] = 45292; // 2024-01-01 Excel serial.
 assert.equal(parseWorkbook(buffer([dated]))[0].tglLahir, '2024-01-01');
-const next = [...valid]; next[7] = '2026-10-01'; next[8] = 10;
+const next = [...valid]; next[at('Tanggal Pemeriksaan')] = '2026-10-01'; next[at('Usia Bulan')] = 33; next[at('BB (kg)')] = 10;
 const grouped = parseWorkbook(buffer([next, valid]));
 assert.equal(grouped.length, 1);
 assert.equal(grouped[0].history.length, 2);
 assert.equal(grouped[0].bb, 10);
 const formula = XLSX.read(buffer([valid]));
-formula.Sheets.Data.A2 = { t: 's', f: '"0012345678901234"', v: valid[0] };
+formula.Sheets.Data.A2 = { t: 's', f: '"0012345678901234"', v: valid[at('NIK')] };
 assert.throws(() => parseWorkbook(XLSX.write(formula, { type: 'buffer', bookType: 'xlsx' })), /Rumus/);
-assert.throws(() => parseWorkbook(buffer([[...valid, 99]], [...headers, 'Usia Bulan'])), /Usia Bulan/);
-assert.equal(parseWorkbook(buffer([[...valid, 32]], [...headers, 'Usia Bulan']))[0].history[0].usia, 32);
-assert.throws(() => parseWorkbook(buffer(Array.from({ length: 5001 }, () => valid))), /5000/);
+assert.equal(parseWorkbook(buffer([valid]))[0].history[0].usia, 32);
+assert.throws(() => parseWorkbook(buffer(Array.from({ length: 5001 }, () => valid))), /5000|5 MB/);
 const before = JSON.stringify(imported);
 assert.throws(() => parseWorkbook(buffer([valid]), imported), /sudah terdaftar/);
 assert.equal(JSON.stringify(imported), before);

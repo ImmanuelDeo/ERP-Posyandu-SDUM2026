@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Save, AlertCircle, CheckCircle2, ArrowRight, X } from 'lucide-react';
 import { ageInMonths } from '../utils/childRecords';
+import { LAYANAN_GROUPS, emptyLayanan } from '../utils/layanan';
 import StandarKesehatanCard from './StandarKesehatanCard';
 
 /**
@@ -27,6 +28,8 @@ export default function InputUkur({ onSuccess }) {
   const [tb, setTb] = useState('');
   const [lk, setLk] = useState('');
   const [lila, setLila] = useState('');
+  const [layanan, setLayanan] = useState(emptyLayanan);
+  const [showLayanan, setShowLayanan] = useState(false);
 
   const [error, setError] = useState('');
 
@@ -46,7 +49,7 @@ export default function InputUkur({ onSuccess }) {
     );
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     try {
@@ -58,16 +61,18 @@ export default function InputUkur({ onSuccess }) {
     if (!currentChild) throw new Error('Balita tidak ditemukan.');
     const lastHistory = currentChild?.history?.[currentChild.history.length - 1] || null;
 
+    const layananTerisi = Object.fromEntries(Object.entries(layanan).filter(([, value]) => String(value).trim()));
     const newMeas = {
       tgl: examDate,
       bb: parseFloat(bb),
       tb: parseFloat(tb),
       lk: parseFloat(lk),
       lila: parseFloat(lila),
+      layanan: layananTerisi,
       usia: ageInMonths(currentChild.tglLahir, examDate)
     };
 
-    const success = addMeasurement(activeChildId, newMeas);
+    const success = await addMeasurement(activeChildId, newMeas);
     if (!success) throw new Error('Data tidak berhasil disimpan.');
 
     if (success) {
@@ -82,6 +87,8 @@ export default function InputUkur({ onSuccess }) {
       setTb('');
       setLk('');
       setLila('');
+      setLayanan(emptyLayanan());
+      setShowLayanan(false);
     }
     } catch (err) { setError(err.message || 'Penyimpanan gagal. Data belum disimpan.'); }
   };
@@ -225,6 +232,64 @@ export default function InputUkur({ onSuccess }) {
               />
             </div>
           </div>
+        </div>
+
+        {/* Pelayanan Kesehatan & Skrining — dilipat agar form tetap ringkas */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs">
+          <button
+            type="button"
+            onClick={() => setShowLayanan(v => !v)}
+            aria-expanded={showLayanan}
+            className="w-full min-h-[46px] px-3.5 flex items-center justify-between gap-2 text-left"
+          >
+            <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wider">
+              Pelayanan &amp; Skrining
+              {Object.values(layanan).some(v => String(v).trim()) && (
+                <span className="ml-2 normal-case tracking-normal text-[10px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded">
+                  terisi
+                </span>
+              )}
+            </span>
+            <span className={`text-[11px] font-bold ${showLayanan ? 'text-teal-700' : 'text-slate-400'}`}>
+              {showLayanan ? 'Tutup' : 'Opsional — buka'}
+            </span>
+          </button>
+
+          {showLayanan && (
+            <div className="px-3.5 pb-3.5 space-y-3">
+              {LAYANAN_GROUPS.map(group => (
+                <fieldset key={group.title} className="space-y-1.5">
+                  <legend className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{group.title}</legend>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {group.fields.map(field => (
+                      <label key={field.key} className="block text-[10px] font-semibold text-slate-600 space-y-1">
+                        <span>{field.label}</span>
+                        {field.options ? (
+                          <select
+                            value={layanan[field.key]}
+                            onChange={(e) => setLayanan({ ...layanan, [field.key]: e.target.value })}
+                            className="w-full h-9 px-2 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-800 focus:outline-none focus:border-posyandu-600"
+                          >
+                            <option value="">Belum diisi</option>
+                            {field.options.map(option => <option key={option} value={option}>{option}</option>)}
+                          </select>
+                        ) : (
+                          <input
+                            type="text"
+                            value={layanan[field.key]}
+                            maxLength={field.maxLength}
+                            placeholder={field.placeholder}
+                            onChange={(e) => setLayanan({ ...layanan, [field.key]: e.target.value })}
+                            className="w-full h-9 px-2 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-800 focus:outline-none focus:border-posyandu-600"
+                          />
+                        )}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Submit Button */}

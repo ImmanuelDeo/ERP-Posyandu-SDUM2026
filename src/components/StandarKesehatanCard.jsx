@@ -37,13 +37,13 @@ export default function StandarKesehatanCard({ child, currentMeasurement, prevMe
 
   const bbu = getBBUCategory(bb, usia, gender);
   const tbu = getTBUCategory(tb, usia, gender);
-  const bbtb = getBBTBCategory(bb, tb, gender);
+  const bbtb = getBBTBCategory(bb, tb, gender, usia);
   const kms = evaluateGrowthKMS(bb, prevMeasurement?.bb, usia);
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-warm-card p-5 sm:p-6 space-y-4">
+    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-warm-card p-4 sm:p-5 space-y-3">
       {/* Header Standar Kemenkes */}
-      <div className="flex items-center justify-between border-b border-slate-100 pb-3 gap-2">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 flex-shrink-0 shadow-2xs">
             <Activity className="w-4 h-4" />
@@ -63,9 +63,9 @@ export default function StandarKesehatanCard({ child, currentMeasurement, prevMe
       </div>
 
       {/* Grid 4 Indikator Utama Kemenkes — Sejajar (Equal Height) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 items-stretch">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
         {/* 1. Berat Badan Menurut Usia (BB/U) */}
-        <div className={`p-4 rounded-2xl border ${bbu.bg} flex flex-col justify-between min-h-[110px]`}>
+        <div className={`p-3.5 rounded-2xl border ${bbu.bg} flex flex-col gap-1.5`}>
           <div className="flex items-center justify-between gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5 truncate">
               <Scale className="w-3.5 h-3.5 text-teal-600 flex-shrink-0" />
@@ -75,14 +75,14 @@ export default function StandarKesehatanCard({ child, currentMeasurement, prevMe
               {bbu.code}
             </span>
           </div>
-          <div className="mt-1.5">
+          <div className="space-y-0.5">
             <p className={`text-xs font-black ${bbu.color}`}>{bbu.label}</p>
-            <p className="text-[10px] text-slate-600 mt-0.5 leading-snug">{bbu.desc}</p>
+            <p className="text-[10px] text-slate-600 leading-snug">{bbu.desc}</p>
           </div>
         </div>
 
         {/* 2. Tinggi Badan Menurut Usia (TB/U - Indikator Stunting) */}
-        <div className={`p-4 rounded-2xl border ${tbu.bg} flex flex-col justify-between min-h-[110px]`}>
+        <div className={`p-3.5 rounded-2xl border ${tbu.bg} flex flex-col gap-1.5`}>
           <div className="flex items-center justify-between gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5 truncate">
               <Ruler className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
@@ -92,14 +92,14 @@ export default function StandarKesehatanCard({ child, currentMeasurement, prevMe
               {tbu.code}
             </span>
           </div>
-          <div className="mt-1.5">
+          <div className="space-y-0.5">
             <p className={`text-xs font-black ${tbu.color}`}>{tbu.label}</p>
-            <p className="text-[10px] text-slate-600 mt-0.5 leading-snug">{tbu.desc}</p>
+            <p className="text-[10px] text-slate-600 leading-snug">{tbu.desc}</p>
           </div>
         </div>
 
         {/* 3. Berat terhadap Tinggi (BB/TB - Status Gizi / Wasting) */}
-        <div className={`p-4 rounded-2xl border ${bbtb.bg} flex flex-col justify-between min-h-[110px]`}>
+        <div className={`p-3.5 rounded-2xl border ${bbtb.bg} flex flex-col gap-1.5`}>
           <div className="flex items-center justify-between gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5 truncate">
               <Heart className="w-3.5 h-3.5 text-rose-600 flex-shrink-0" />
@@ -109,14 +109,14 @@ export default function StandarKesehatanCard({ child, currentMeasurement, prevMe
               {bbtb.code}
             </span>
           </div>
-          <div className="mt-1.5">
+          <div className="space-y-0.5">
             <p className={`text-xs font-black ${bbtb.color}`}>{bbtb.label}</p>
-            <p className="text-[10px] text-slate-600 mt-0.5 leading-snug">{bbtb.desc}</p>
+            <p className="text-[10px] text-slate-600 leading-snug">{bbtb.desc}</p>
           </div>
         </div>
 
         {/* 4. Evaluasi Kenaikan Berat Badan KMS (KBM Naik/Tidak Naik) */}
-        <div className={`p-4 rounded-2xl border ${kms.bg} flex flex-col justify-between min-h-[110px]`}>
+        <div className={`p-3.5 rounded-2xl border ${kms.bg} flex flex-col gap-1.5`}>
           <div className="flex items-center justify-between gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5 truncate">
               <TrendingUp className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
@@ -126,9 +126,9 @@ export default function StandarKesehatanCard({ child, currentMeasurement, prevMe
               {kms.code}
             </span>
           </div>
-          <div className="mt-1.5">
+          <div className="space-y-0.5">
             <p className={`text-xs font-black ${kms.color}`}>{kms.status}</p>
-            <p className="text-[10px] text-slate-600 mt-0.5 leading-snug">{kms.label}</p>
+            <p className="text-[10px] text-slate-600 leading-snug">{kms.label}</p>
           </div>
         </div>
       </div>
@@ -151,10 +151,10 @@ export default function StandarKesehatanCard({ child, currentMeasurement, prevMe
         </button>
 
         {showGlossary && (
-          <div className="mt-3 p-4 rounded-2xl bg-amber-50/50 border border-amber-200/70 space-y-3.5 text-slate-700 text-xs animate-in fade-in duration-200">
+          <div className="mt-3 p-4 rounded-2xl bg-amber-50/50 border border-amber-200/70 space-y-2.5 text-slate-700 text-xs animate-in fade-in duration-200">
             {/* 1. Indikator KMS KBM */}
             <div>
-              <h5 className="font-extrabold text-amber-950 text-xs flex items-center gap-1.5 mb-1.5">
+              <h5 className="font-extrabold text-amber-950 text-xs flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full bg-emerald-600 inline-block" />
                 <span>Arti Kode Evaluasi Pertumbuhan KMS (Kenaikan BB):</span>
               </h5>
@@ -180,11 +180,11 @@ export default function StandarKesehatanCard({ child, currentMeasurement, prevMe
 
             {/* 2. Indikator Z-Score Antropometri Permenkes 2/2020 */}
             <div className="pt-2 border-t border-amber-200/60">
-              <h5 className="font-extrabold text-amber-950 text-xs flex items-center gap-1.5 mb-1.5">
+              <h5 className="font-extrabold text-amber-950 text-xs flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full bg-blue-600 inline-block" />
                 <span>Arti Klasifikasi Antropometri Z-Score (Permenkes No. 2/2020):</span>
               </h5>
-              <div className="space-y-1.5 text-[11px] leading-relaxed">
+              <div className="space-y-1 text-[11px] leading-snug">
                 <p>
                   • <strong>BB/U (Berat Menurut Usia):</strong> Menilai berat badan secara umum (Gizi Buruk: &lt; -3 SD, Gizi Kurang: -3 s.d. -2 SD, Normal: -2 s.d. +1 SD, Risiko BB Lebih: &gt; +1 SD).
                 </p>
