@@ -1,8 +1,8 @@
-import { useAuth } from '../context/AuthContext';
+import { useAuth, isOfflineMode } from '../context/AuthContext';
 import { Users, CheckCircle2, AlertCircle, Calendar, ShieldCheck, FileSpreadsheet } from 'lucide-react';
 
 export default function Beranda() {
-  const { getTenantData } = useAuth();
+  const { getTenantData, demo } = useAuth();
   const tenant = getTenantData();
   const children = tenant?.children || [];
   const total = children.length;
@@ -48,7 +48,7 @@ export default function Beranda() {
           <ShieldCheck className="w-4 h-4 text-emerald-300" />
           <div className="text-left text-[11px]">
             <span className="block text-teal-100 font-medium leading-none">Isolasi Data:</span>
-            <strong className="text-white font-bold leading-tight">Aktif (RLS Protected)</strong>
+            <strong className="text-white font-bold leading-tight">{isOfflineMode ? 'Mode mandiri — data lokal' : demo ? 'Simulasi browser — bukan RLS' : 'Aktif (RLS Protected)'}</strong>
           </div>
         </div>
       </div>
@@ -159,7 +159,7 @@ export default function Beranda() {
           </div>
 
           <div className="text-[11px] text-slate-500 pt-2 border-t border-slate-100 text-center sm:text-left">
-            Data otomatis terpisah murni per posyandu aktif.
+            {demo ? 'Demo — data fiktif pada browser ini, tidak sinkron antar-HP' : 'Data otomatis terpisah murni per posyandu aktif.'}
           </div>
         </div>
 
@@ -216,7 +216,7 @@ export default function Beranda() {
           </span>
         </div>
         <div className="text-[11px] font-semibold text-slate-400 self-end sm:self-auto">
-          Multi-Tenant ERP Engine
+          {demo ? 'Demo browser, bukan cloud' : 'Cloud Posyandu Arca'}
         </div>
       </div>
     </section>

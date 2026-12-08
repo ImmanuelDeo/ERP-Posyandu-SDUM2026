@@ -3,6 +3,7 @@
  * Standar Antropometri & Evaluasi Pertumbuhan Anak
  * Mengacu pada Permenkes RI No. 2 Tahun 2020 & Buku KIA (Kesehatan Ibu dan Anak) Kemenkes RI
  */
+import { zScore as zAntropometri } from './permenkesAntropometri';
 
 // Tabel Kenaikan Berat Badan Minimal (KBM) dalam gram berdasarkan usia bulan
 export const KBM_TABLE = {
@@ -31,57 +32,6 @@ export function getKBM(usiaBulan) {
   return 200; // >= 12 bulan
 }
 
-// Median dan Simpangan Baku Rujukan (WHO Anthro / Permenkes 2020)
-// Format usia (bulan): [Median BB L, SD BB L, Median BB P, SD BB P, Median TB L, SD TB L, Median TB P, SD TB P]
-const WHO_GROWTH_REF = {
-  0:  { bbL: [3.3, 0.45], bbP: [3.2, 0.43], tbL: [49.9, 1.9], tbP: [49.1, 1.9] },
-  1:  { bbL: [4.5, 0.55], bbP: [4.2, 0.52], tbL: [54.7, 2.0], tbP: [53.7, 2.0] },
-  2:  { bbL: [5.6, 0.65], bbP: [5.1, 0.60], tbL: [58.4, 2.1], tbP: [57.1, 2.1] },
-  3:  { bbL: [6.4, 0.72], bbP: [5.8, 0.67], tbL: [61.4, 2.2], tbP: [59.8, 2.2] },
-  4:  { bbL: [7.0, 0.78], bbP: [6.4, 0.73], tbL: [63.9, 2.3], tbP: [62.1, 2.3] },
-  5:  { bbL: [7.5, 0.83], bbP: [6.9, 0.78], tbL: [65.9, 2.4], tbP: [64.0, 2.4] },
-  6:  { bbL: [7.9, 0.88], bbP: [7.3, 0.82], tbL: [67.6, 2.4], tbP: [65.7, 2.4] },
-  7:  { bbL: [8.3, 0.92], bbP: [7.6, 0.86], tbL: [69.2, 2.5], tbP: [67.3, 2.5] },
-  8:  { bbL: [8.6, 0.95], bbP: [7.9, 0.90], tbL: [70.6, 2.5], tbP: [68.7, 2.5] },
-  9:  { bbL: [8.9, 0.98], bbP: [8.2, 0.93], tbL: [72.0, 2.6], tbP: [70.1, 2.6] },
-  10: { bbL: [9.2, 1.01], bbP: [8.5, 0.96], tbL: [73.3, 2.6], tbP: [71.5, 2.6] },
-  11: { bbL: [9.4, 1.04], bbP: [8.7, 0.99], tbL: [74.5, 2.6], tbP: [72.8, 2.6] },
-  12: { bbL: [9.6, 1.06], bbP: [8.9, 1.02], tbL: [75.7, 2.7], tbP: [74.0, 2.7] },
-  13: { bbL: [9.9, 1.09], bbP: [9.2, 1.05], tbL: [76.9, 2.7], tbP: [75.2, 2.7] },
-  14: { bbL: [10.1, 1.12], bbP: [9.4, 1.08], tbL: [78.0, 2.8], tbP: [76.4, 2.8] },
-  15: { bbL: [10.3, 1.15], bbP: [9.6, 1.11], tbL: [79.1, 2.8], tbP: [77.5, 2.8] },
-  16: { bbL: [10.5, 1.18], bbP: [9.8, 1.14], tbL: [80.2, 2.9], tbP: [78.6, 2.9] },
-  17: { bbL: [10.7, 1.21], bbP: [10.0, 1.17], tbL: [81.2, 2.9], tbP: [79.7, 2.9] },
-  18: { bbL: [10.9, 1.24], bbP: [10.2, 1.20], tbL: [82.3, 3.0], tbP: [80.7, 3.0] },
-  19: { bbL: [11.1, 1.27], bbP: [10.4, 1.23], tbL: [83.2, 3.0], tbP: [81.7, 3.0] },
-  20: { bbL: [11.3, 1.30], bbP: [10.6, 1.26], tbL: [84.2, 3.1], tbP: [82.7, 3.1] },
-  21: { bbL: [11.5, 1.33], bbP: [10.9, 1.29], tbL: [85.1, 3.1], tbP: [83.7, 3.1] },
-  22: { bbL: [11.8, 1.36], bbP: [11.1, 1.32], tbL: [86.0, 3.2], tbP: [84.6, 3.2] },
-  23: { bbL: [12.0, 1.39], bbP: [11.3, 1.35], tbL: [86.9, 3.2], tbP: [85.5, 3.2] },
-  24: { bbL: [12.2, 1.42], bbP: [11.5, 1.38], tbL: [87.8, 3.3], tbP: [86.4, 3.3] },
-  36: { bbL: [14.3, 1.65], bbP: [13.9, 1.60], tbL: [96.1, 3.6], tbP: [95.1, 3.6] },
-  48: { bbL: [16.3, 1.90], bbP: [16.1, 1.85], tbL: [103.3, 4.0], tbP: [102.7, 4.0] },
-  60: { bbL: [18.3, 2.20], bbP: [18.2, 2.15], tbL: [110.0, 4.4], tbP: [109.4, 4.4] }
-};
-
-function getReference(usiaBulan, gender) {
-  const isMale = (gender || 'L').toUpperCase() === 'L';
-  const ageKeys = Object.keys(WHO_GROWTH_REF).map(Number).sort((a,b) => a-b);
-  let closestAge = ageKeys[0];
-  for (const age of ageKeys) {
-    if (usiaBulan >= age) closestAge = age;
-  }
-  const ref = WHO_GROWTH_REF[closestAge] || WHO_GROWTH_REF[24];
-  const bbParams = isMale ? ref.bbL : ref.bbP;
-  const tbParams = isMale ? ref.tbL : ref.tbP;
-  return {
-    medianBB: bbParams[0],
-    sdBB: bbParams[1],
-    medianTB: tbParams[0],
-    sdTB: tbParams[1],
-  };
-}
-
 /**
  * 1. Kategori BB/U (Berat Badan Menurut Usia)
  * Permenkes No. 2 Tahun 2020:
@@ -92,8 +42,8 @@ function getReference(usiaBulan, gender) {
  */
 export function getBBUCategory(bb, usiaBulan, gender) {
   if (!bb || bb <= 0) return { label: 'Belum terukur', code: '-', color: 'text-slate-400', bg: 'bg-slate-50', badge: 'neutral' };
-  const ref = getReference(usiaBulan, gender);
-  const zScore = (bb - ref.medianBB) / ref.sdBB;
+  const zScore = zAntropometri('bbu', gender, usiaBulan, bb);
+  if (zScore === null) return { label: 'Belum terukur', code: '-', color: 'text-slate-400', bg: 'bg-slate-50', badge: 'neutral' };
 
   if (zScore < -3) {
     return {
@@ -149,8 +99,8 @@ export function getBBUCategory(bb, usiaBulan, gender) {
  */
 export function getTBUCategory(tb, usiaBulan, gender) {
   if (!tb || tb <= 0) return { label: 'Belum terukur', code: '-', color: 'text-slate-400', bg: 'bg-slate-50', badge: 'neutral' };
-  const ref = getReference(usiaBulan, gender);
-  const zScore = (tb - ref.medianTB) / ref.sdTB;
+  const zScore = zAntropometri('tb', gender, usiaBulan, tb);
+  if (zScore === null) return { label: 'Belum terukur', code: '-', color: 'text-slate-400', bg: 'bg-slate-50', badge: 'neutral' };
 
   if (zScore < -3) {
     return {
@@ -206,65 +156,71 @@ export function getTBUCategory(tb, usiaBulan, gender) {
  * - > +2 SD s.d. +3 SD : Gizi Lebih (overweight)
  * - > +3 SD : Obesitas (obese)
  */
-export function getBBTBCategory(bb, tb, _gender) {
+export function getBBTBCategory(bb, tb, gender, usiaBulan = 0) {
   if (!bb || !tb || tb <= 0) return { label: 'Belum terukur', code: '-', color: 'text-slate-400', bg: 'bg-slate-50', badge: 'neutral' };
-  // Estimasi rasio BMI / Berat terhadap Tinggi
-  const expectedBB = (tb / 100) * (tb / 100) * 16.0; // estimasi BMI median balita ~16
-  const ratio = bb / expectedBB;
+  // BB/PB untuk <24 bln, BB/TB untuk >=24 bln (Permenkes 2/2020)
+  const zScore = zAntropometri('bbtb', gender, usiaBulan, bb, tb);
+  if (zScore === null) return { label: 'Belum terukur', code: '-', color: 'text-slate-400', bg: 'bg-slate-50', badge: 'neutral' };
 
-  if (ratio < 0.70) {
+  if (zScore < -3) {
     return {
       label: 'Gizi Buruk (Severely Wasted)',
       code: 'GB',
+      zScore: zScore.toFixed(1),
       color: 'text-rose-700',
       bg: 'bg-rose-50 border-rose-200',
       badge: 'danger',
-      desc: 'Proporsi berat sangat kurang terhadap tinggi badan.'
+      desc: 'Proporsi berat sangat kurang terhadap panjang/tinggi badan, rujuk segera.'
     };
   }
-  if (ratio < 0.85) {
+  if (zScore < -2) {
     return {
       label: 'Gizi Kurang (Wasted)',
       code: 'GK',
+      zScore: zScore.toFixed(1),
       color: 'text-amber-800',
       bg: 'bg-amber-50 border-amber-200',
       badge: 'warning',
-      desc: 'Anak tampak kurus dibanding tinggi badannya, perbaiki asupan energi.'
+      desc: 'Anak kurus dibanding panjang/tinggi badannya, perbaiki asupan energi.'
     };
   }
-  if (ratio <= 1.15) {
+  if (zScore <= 1) {
     return {
       label: 'Gizi Baik (Normal)',
       code: 'GN',
+      zScore: zScore.toFixed(1),
       color: 'text-emerald-800',
       bg: 'bg-emerald-50 border-emerald-200',
       badge: 'success',
-      desc: 'Berat badan proporsional dan seimbang dengan tinggi badan.'
+      desc: 'Berat badan proporsional dengan panjang/tinggi badan.'
     };
   }
-  if (ratio <= 1.25) {
+  if (zScore <= 2) {
     return {
       label: 'Berisiko Gizi Lebih',
       code: 'RGL',
+      zScore: zScore.toFixed(1),
       color: 'text-amber-800',
       bg: 'bg-amber-50 border-amber-200',
       badge: 'warning',
-      desc: 'Perhatikan pola makan dan kurangi makanan camilan manis.'
+      desc: 'Pantau pola makan dan kurangi camilan manis.'
     };
   }
-  if (ratio <= 1.40) {
+  if (zScore <= 3) {
     return {
       label: 'Gizi Lebih (Overweight)',
       code: 'GL',
+      zScore: zScore.toFixed(1),
       color: 'text-orange-800',
       bg: 'bg-orange-50 border-orange-200',
       badge: 'warning',
-      desc: 'Berat badan melebihi proporsi tinggi tubuh balita.'
+      desc: 'Berat badan melebihi proporsi panjang/tinggi tubuh.'
     };
   }
   return {
     label: 'Obesitas (Obese)',
     code: 'O',
+    zScore: zScore.toFixed(1),
     color: 'text-rose-700',
     bg: 'bg-rose-50 border-rose-200',
     badge: 'danger',
@@ -389,30 +345,28 @@ export function getLilaCategory(lila) {
 /**
  * 6. Standar Lingkar Kepala Menurut Usia (LK/U)
  */
-export function getLKCategory(lk, usiaBulan) {
+export function getLKCategory(lk, usiaBulan, gender = 'L') {
   if (!lk || lk <= 0) return { label: 'Belum terukur', code: '-', color: 'text-slate-400' };
-  // Estimasi median lingkar kepala balita berdasarkan usia
-  const expectedLK = 35 + Math.min(usiaBulan, 12) * 1.0 + Math.max(0, usiaBulan - 12) * 0.25;
-  const diff = lk - expectedLK;
-
-  if (diff < -2.5) {
+  const z = zAntropometri('lku', gender, Math.max(0, Number(usiaBulan) || 0), lk);
+  if (!Number.isFinite(z)) return { label: 'Belum terukur', code: '-', color: 'text-slate-400' };
+  if (z < -2) {
     return {
-      label: 'Mikrosefali (< -2 SD)',
+      label: `Mikrosefali (< -2 SD, z ${z.toFixed(2)})`,
       code: 'Mi',
       color: 'text-amber-800',
       bg: 'bg-amber-50 border-amber-200'
     };
   }
-  if (diff > 2.5) {
+  if (z > 2) {
     return {
-      label: 'Makrosefali (> +2 SD)',
+      label: `Makrosefali (> +2 SD, z ${z.toFixed(2)})`,
       code: 'Ma',
       color: 'text-amber-800',
       bg: 'bg-amber-50 border-amber-200'
     };
   }
   return {
-    label: 'Normal (-2 s.d. +2 SD)',
+    label: `Normal (-2 s.d. +2 SD, z ${z.toFixed(2)})`,
     code: 'N',
     color: 'text-emerald-800',
     bg: 'bg-emerald-50 border-emerald-200'

@@ -1,185 +1,41 @@
-// src/App.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Beranda from './components/Beranda';
 import BukuData from './components/BukuData';
 import Perkembangan from './components/Perkembangan';
 import InputUkur from './components/InputUkur';
 import EnterPage from './components/EnterPage';
-import LoginPage from './components/LoginPage';
+import CloudLogin from './components/CloudLogin';
+import DemoLogin from './components/DemoLogin';
+import { isDemo, isLocalDev, isOfflineMode } from './context/AuthContext';
+import LocalLogin from './components/LocalLogin';
+import { DEMO_NOTICE } from './services/demoStore';
 import PortalOrtu from './components/PortalOrtu';
 import Tentang from './components/Tentang';
 import { Home, BookOpen, TrendingUp, PlusCircle, LogOut, Info } from 'lucide-react';
-
 function AppContent() {
-  const {
-    initialized,
-    switchTenant,
-    currentTenant,
-    db,
-    addTenant
-  } = useAuth();
-
+  const { initialized, account, db, error, logout, refresh } = useAuth();
+  const [screen, setScreen] = useState('welcome');
   const [activeTab, setActiveTab] = useState('beranda');
   const [childIdForPerkembangan, setChildIdForPerkembangan] = useState(null);
-
-  // Alur Autentikasi & Routing:
-  // 1. 'welcome'       : Halaman Awal Sambutan (Hanya ada tombol Mulai Sekarang)
-  // 2. 'login'         : Pilihan Login Admin vs Login Orang Tua
-  // 3. 'tenant_select' : Khusus Admin -> Pemilihan Stand/Cabang Posyandu
-  // 4. 'app'           : Khusus Admin -> Dashboard Operasional Posyandu
-  // 5. 'ortu'          : Khusus Ortu  -> Langsung ke Interface Data Anaknya (Sinkron Real-Time)
-  // 6. 'tentang'       : Halaman Informasi Tentang Web & Perancang Sistem
-  const [screen, setScreen] = useState('welcome');
-  const [previousScreen, setPreviousScreen] = useState('welcome');
-  const [ortuSession, setOrtuSession] = useState(null); // { childId, tenantId, fallbackChild, fallbackTenant }
-
-  const handleOpenTentang = (fromScreen = screen) => {
-    setPreviousScreen(fromScreen);
-    setScreen('tentang');
-  };
-
-  const tenant = db?.[currentTenant];
-
-  const handleSelectChild = (childId) => {
-    setChildIdForPerkembangan(childId);
-    setActiveTab('perkembangan');
-  };
-
-  const handleAddNewChild = () => {
-    setActiveTab('input-ukur');
-  };
-
-  const handleInputSuccess = (childId) => {
-    setChildIdForPerkembangan(childId);
-    setActiveTab('perkembangan');
-  };
-
-  // 1. Callback Login Admin Berhasil -> Arahkan ke Pemilihan Posyandu / Stand
-  const handleAdminLoginSuccess = () => {
-    setScreen('tenant_select');
-  };
-
-  // 2. Callback Login Orang Tua Berhasil -> Langsung ke Interface Data Anaknya (Sinkron ke DB)
-  const handleOrtuLoginSuccess = (matchedChild, matchedTenant) => {
-    setOrtuSession({
-      childId: matchedChild.id,
-      tenantId: matchedTenant.id,
-      fallbackChild: matchedChild,
-      fallbackTenant: matchedTenant
-    });
-    setScreen('ortu');
-  };
-
-  const handleLogout = () => {
-    setScreen('welcome');
-    setOrtuSession(null);
-  };
-
-  if (!initialized) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-slate-50">
-        <div className="flex flex-col items-center gap-3 text-slate-600">
-          <div className="w-10 h-10 border-4 border-posyandu-600 border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm font-medium">Memuat sistem Posyandu Cerdas...</span>
-        </div>
-      </div>
-    );
+  const tenant = db.arca;
+  const handleSelectChild = id => { setChildIdForPerkembangan(id); setActiveTab('perkembangan'); };
+  const handleInputSuccess = handleSelectChild;
+  const handleAddNewChild = () => setActiveTab('buku-data');
+  const handleOpenTentang = () => setScreen('tentang');
+  const handleLogout = async () => { setScreen('login'); try { await logout(); } catch { /* Context clears data before network logout. */ } };
+  if (!initialized) return <main className="p-6" role="status">Memuat sistem cloud…</main>;
+  if (screen === 'tentang') return <Tentang onBack={() => setScreen('welcome')} />;
+  if (!account) {
+    if (isLocalDev || isOfflineMode) return <LocalLogin />;
+    if (isDemo) return <DemoLogin />;
+    if (screen === 'welcome') return <>{error && <p role="alert" className="p-3 bg-amber-50 text-xs">{error}</p>}<EnterPage posyanduList={[]} onOpenLogin={() => setScreen('login')} onOpenTentang={handleOpenTentang} /></>;
+    return <CloudLogin onBack={() => setScreen('welcome')} />;
   }
-
-  // TAMPILAN KHUSUS: HALAMAN TENTANG (BAHASA INDONESIA)
-  if (screen === 'tentang') {
-    return (
-      <Tentang
-        onBack={() => setScreen(previousScreen || 'welcome')}
-      />
-    );
+  if (account.role === 'parent') {
+    const child = account.childId ? tenant.children.find(c => c.id === account.childId) : tenant.children[0];
+    return <><div className="p-3 bg-teal-50 flex gap-3"><span>Catatan anak • hanya baca</span><button onClick={() => refresh().catch(() => {})}>Muat ulang</button></div><PortalOrtu child={child} tenant={tenant} onLogout={handleLogout} onOpenTentang={handleOpenTentang} /></>;
   }
-
-  // TAMPILAN A: PORTAL KHUSUS ORANG TUA (SINKRON TERHUBUNG DENGAN DATA ADMIN)
-  if (screen === 'ortu' && ortuSession) {
-    // Ambil data reaktif teranyar dari db agar perubahan timbangan oleh admin otomatis sinkron
-    const liveTenant = db?.[ortuSession.tenantId] || ortuSession.fallbackTenant;
-    const liveChild =
-      liveTenant?.children?.find((c) => c.id === ortuSession.childId) ||
-      ortuSession.fallbackChild;
-
-    return (
-      <PortalOrtu
-        child={liveChild}
-        tenant={liveTenant}
-        onLogout={handleLogout}
-        onOpenTentang={() => handleOpenTentang('ortu')}
-      />
-    );
-  }
-
-  // TAMPILAN B: HALAMAN LOGIN TERPADU (ADMIN VS ORANG TUA)
-  if (screen === 'login') {
-    return (
-      <LoginPage
-        onAdminLoginSuccess={handleAdminLoginSuccess}
-        onOrtuLoginSuccess={handleOrtuLoginSuccess}
-        onBackToWelcome={() => setScreen('welcome')}
-      />
-    );
-  }
-
-  // TAMPILAN C1: WELCOME SCREEN (STEP 1 - HANYA TOMBOL MULAI SEKARANG)
-  if (screen === 'welcome') {
-    return (
-      <EnterPage
-        posyanduList={[]}
-        onOpenLogin={() => setScreen('login')}
-        onOpenTentang={() => handleOpenTentang('welcome')}
-      />
-    );
-  }
-
-  // TAMPILAN C2: PEMILIHAN POSYANDU / STAND (KHUSUS ADMIN SETELAH LOGIN)
-  if (screen === 'tenant_select') {
-    const posyanduList = db
-      ? Object.entries(db).map(([key, item]) => ({
-          id: key,
-          kode: `POS-${key.toUpperCase().slice(0, 4)}`,
-          nama: item.title,
-          alamat: item.district || 'Kabupaten Banyumas',
-          jumlahBalita: item.children?.length || 0,
-        }))
-      : [];
-
-    const handleEnterPosyandu = (selectedItem) => {
-      if (selectedItem?.id) {
-        switchTenant(selectedItem.id);
-      }
-      setScreen('app');
-    };
-
-    const handleRegisterPosyandu = (createdItem) => {
-      const key = createdItem.nama.toLowerCase().replace(/[^a-z0-9]/g, '-').slice(0, 20) || `pos-${Date.now()}`;
-      const createdKey = addTenant({
-        id: key,
-        title: createdItem.nama,
-        district: createdItem.alamat || 'Kabupaten Banyumas',
-        children: []
-      });
-      switchTenant(createdKey);
-      setScreen('app');
-    };
-
-    return (
-      <EnterPage
-        initialStep={2}
-        posyanduList={posyanduList}
-        defaultSelectedId={currentTenant}
-        onEnterPosyandu={handleEnterPosyandu}
-        onRegisterPosyandu={handleRegisterPosyandu}
-        onBackToWelcome={() => setScreen('login')}
-        onOpenTentang={() => handleOpenTentang('tenant_select')}
-      />
-    );
-  }
-
   // TAMPILAN D: DASHBOARD UTAMA OPERASIONAL POSYANDU (ADMIN / KADER)
   const navItems = [
     { id: 'beranda', label: 'Beranda', icon: Home },
@@ -197,11 +53,11 @@ function AppContent() {
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              onClick={() => setScreen('tenant_select')}
+              onClick={() => setActiveTab('beranda')}
               className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-teal-200 transition flex-shrink-0"
-              title="Ganti Stand Posyandu"
+              title="Posyandu Arca"
             >
-              <LogOut className="w-4 h-4" />
+              <span className="text-xs font-bold">Arca</span>
             </button>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -246,6 +102,7 @@ function AppContent() {
         </div>
       </header>
 
+      {isDemo && <div className="p-3"><button className="underline" onClick={() => refresh().catch(() => {})}>Muat ulang cloud antarperangkat</button>{error && <p role="alert">{error}</p>}</div>}
       {/* Main Content Area */}
       <main id="appMainScroll" className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6 pb-32 overflow-y-auto no-scrollbar">
         {activeTab === 'beranda' && <Beranda />}
@@ -295,7 +152,11 @@ function AppContent() {
 export default function App() {
   return (
     <AuthProvider>
+      {isDemo ? <aside className="bg-amber-100 text-amber-950 p-3 text-center text-sm font-bold" role="note">{DEMO_NOTICE}. Jangan masukkan data sungguhan.</aside> : null}
+      {isOfflineMode ? <aside className="bg-slate-800 text-slate-100 p-2 text-center text-xs font-bold" role="note">Mode mandiri: data tersimpan di browser ini, bukan server. Unduh Excel sebagai cadangan.</aside> : null}
+      {isLocalDev ? <aside className="bg-slate-800 text-slate-100 p-2 text-center text-xs font-bold" role="note">Mode lokal (dev): data contoh di browser ini, tidak dikirim ke Supabase.</aside> : null}
       <AppContent />
     </AuthProvider>
   );
 }
+
