@@ -27,7 +27,7 @@ function AppContent() {
   if (!initialized) return <main className="p-6" role="status">Memuat sistem cloud…</main>;
   if (screen === 'tentang') return <Tentang onBack={() => setScreen('welcome')} />;
   if (!account) {
-    if (isLocalDev) return <LocalLogin />;
+    if (isLocalDev || isOfflineMode) return <LocalLogin />;
     if (isDemo) return <DemoLogin />;
     if (screen === 'welcome') return <>{error && <p role="alert" className="p-3 bg-amber-50 text-xs">{error}</p>}<EnterPage posyanduList={[]} onOpenLogin={() => setScreen('login')} onOpenTentang={handleOpenTentang} /></>;
     return <CloudLogin onBack={() => setScreen('welcome')} />;
