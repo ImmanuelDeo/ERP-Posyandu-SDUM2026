@@ -2,6 +2,8 @@
 
 > **Status: siap demonstrasi dalam mode mandiri.** Build `VITE_OFFLINE_MODE=1` berjalan penuh tanpa server: data di localStorage perangkat, cadangan lewat ekspor Excel. Jalur cloud (Supabase Auth + RLS) sudah lengkap di kode dan migrasi, tetapi proyek Supabase lama (`fivmcffyshwgnzxctqqe`) tidak lagi aktif — pulihkan dulu sebelum memakai data pasien nyata. Lihat `docs/deploy-demo-github-pages.md`.
 >
+> Demo live: https://immanueldeo.github.io/ERP-Posyandu-SDUM2026/ (mode mandiri, data contoh 6 balita).
+>
 > Fitur yang berjalan: registrasi balita, input ukur + layanan, impor/ekspor Excel, rekap bulanan, lima grafik antropometri Permenkes 2/2020/WHO, portal orang tua baca-saja.
 
 ## Mulai berkolaborasi
