@@ -1,6 +1,6 @@
 # ERP Posyandu Terpadu — SDUM 2026
 
-> **Status: siap demonstrasi dalam mode mandiri.** Build `VITE_OFFLINE_MODE=1` berjalan penuh tanpa server: data di localStorage perangkat, cadangan lewat ekspor Excel. Jalur cloud (Supabase Auth + RLS) sudah lengkap di kode dan migrasi, tetapi proyek Supabase lama (`fivmcffyshwgnzxctqqe`) tidak lagi aktif — pulihkan dulu sebelum memakai data pasien nyata. Lihat `docs/deploy-demo-github-pages.md`.
+> **Status: backend Supabase aktif kembali (9 Des 2026).** Host `fivmcffyshwgnzxctqqe.supabase.co` resolve, `/auth/v1/health` 200, RLS menolak anon, dan mode demo cloud (`/demo`) terbukti baca-tulis. Yang belum terbukti: login akun admin nyata dan kolom migrasi `202611240001`. Sampai keduanya diverifikasi, data pasien nyata belum boleh dimasukkan. Demo tanpa server tetap tersedia lewat build `VITE_OFFLINE_MODE=1` (`docs/deploy-demo-github-pages.md`).
 >
 > Demo live: https://immanueldeo.github.io/ERP-Posyandu-SDUM2026/ (mode mandiri, data contoh 6 balita).
 >
