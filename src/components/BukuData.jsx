@@ -49,6 +49,17 @@ export default function BukuData({ onSelectChild }) {
     }
   }, [tenant, dateRange, searchQuery, genderFilter]);
   const childCount = new Set(filteredRows.map(({ child }) => child.id || child.nik)).size;
+  // filteredRows berisi satu baris per pemeriksaan (dipakai Excel). Kartu UI
+  // cukup satu per balita, memakai pemeriksaan terbaru.
+  const cards = useMemo(() => {
+    const byChild = new Map();
+    for (const row of filteredRows) {
+      const key = row.child.id || row.child.nik || row.child.nama;
+      const previous = byChild.get(key);
+      if (!previous || (row.measurement?.tgl || '') > (previous.measurement?.tgl || '')) byChild.set(key, row);
+    }
+    return [...byChild.values()];
+  }, [filteredRows]);
 
   const handleExport = () => {
     if (filterError || !filteredRows.length) return;
@@ -117,7 +128,7 @@ export default function BukuData({ onSelectChild }) {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h2 className="text-base font-black text-slate-900 leading-tight">Buku Data Balita</h2>
-          <p className="text-[11px] text-slate-500">Satu baris per pemeriksaan; balita tanpa pemeriksaan tetap tampil bila tanggal tidak difilter. Tampilan dan Excel memakai filter yang sama.</p>
+          <p className="text-[11px] text-slate-500">Satu kartu per balita (pemeriksaan terbaru); Excel diekspor satu baris per pemeriksaan. Balita tanpa pemeriksaan tetap tampil bila tanggal tidak difilter.</p>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
@@ -221,7 +232,7 @@ export default function BukuData({ onSelectChild }) {
             {filterError ? 'Perbaiki rentang tanggal untuk melihat dan mengekspor data.' : 'Tidak ada data balita yang sesuai dengan filter.'}
           </div>
         ) : (
-          filteredRows.map(({ child, measurement: latest }) => {
+          cards.map(({ child, measurement: latest }) => {
             return (
               <div
                 key={`${child.id || child.nik}-${latest?.tgl || 'belum-ukur'}`}
