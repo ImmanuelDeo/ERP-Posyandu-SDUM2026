@@ -187,14 +187,24 @@ function buildGeometry(metric, rows, sex) {
     y: Number(metric.value(row))
   }));
   const points = pairs.filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
-  const ageMax = Math.max(1, ...rows.map((row) => Number(row.usia) || 0));
-  // Buku KIA mencetak dua lembar: 0-24 bulan dan 24-60 bulan.
-  const xMin = useLength ? 45 : ageMax <= 24 ? 0 : 24;
-  const xMax = useLength ? 75 : ageMax <= 24 ? 24 : Math.min(60, Math.ceil((ageMax + 2) / 12) * 12);
+  const ages = rows.map((row) => Number(row.usia)).filter(Number.isFinite);
+  const lens = rows.map((row) => Number(row.tb)).filter(Number.isFinite);
+  const ageLo = ages.length ? Math.min(...ages) : 0;
+  const ageHi = ages.length ? Math.max(...ages) : 12;
+  // Sumbu mengikuti data balita itu sendiri, bukan halaman buku KIA. Dulu BB/TB
+  // dipaku 45-75 cm sehingga balita >75 cm hilang dari grafik.
+  const xMin = useLength
+    ? Math.max(45, Math.floor(Math.min(...lens) - 2))
+    : Math.max(0, Math.floor(ageLo));
+  const xMax = useLength
+    ? Math.min(120, Math.max(xMin + 8, Math.ceil(Math.max(...lens) + 2)))
+    : Math.min(60, Math.max(xMin + 6, Math.ceil(ageHi + 2)));
+  // Tabel BB/PB dipakai <24 bulan, BB/TB dari 24 bulan; ikut usia terakhir balita.
+  const refAge = Math.min(60, Math.max(0, Math.round(ageHi)));
 
   const refs = [];
   if (useLength) {
-    for (let len = xMin; len <= xMax; len += 0.5) refs.push({ x: len, z: zLines('bbtb', sex, points[0]?.row.usia ?? 12, len) });
+    for (let len = xMin; len <= xMax; len += 0.5) refs.push({ x: len, z: zLines('bbtb', sex, refAge, len) });
   } else {
     for (let age = xMin; age <= xMax; age += 1) refs.push({ x: age, z: zLines(metric.kind, sex, age) });
   }

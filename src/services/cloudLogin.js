@@ -2,7 +2,6 @@ export const LOGIN_ERROR = 'Username atau password salah, atau akses belum diber
 export const INTERNAL_AUTH_DOMAIN = 'accounts.posyandupintar.invalid';
 export function accountIdentifier(username) {
   const name = typeof username === 'string' ? username.trim().toLowerCase() : '';
-  if (name === 'adminposyandu') return 'admin@posyandu.com';
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(name) && name.length <= 254) return name;
   if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(name)) throw new Error(LOGIN_ERROR);
   return `${name}@${INTERNAL_AUTH_DOMAIN}`;

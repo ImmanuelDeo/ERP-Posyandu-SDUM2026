@@ -15,15 +15,16 @@ function mock(options = {}) {
   };
   return { client, calls };
 }
-test('internal identifier canonicalizes; public admin username exact', () => {
-  assert.equal(accountIdentifier(' ADMINPOSYANDU '), 'admin@posyandu.com');
+test('internal identifier canonicalizes every plain username', () => {
+  assert.equal(accountIdentifier(' ADMINPOSYANDU '), 'adminposyandu@accounts.posyandupintar.invalid');
+  assert.equal(accountIdentifier('admin@posyanduarca.com'), 'admin@posyanduarca.com');
   assert.equal(accountIdentifier('orangtua01'), 'orangtua01@accounts.posyandupintar.invalid');
   for (const name of ['', 'ab', 'a'.repeat(33), 'école', '.abc', 'a b', null]) assert.throws(() => accountIdentifier(name));
 });
 test('admin credentials verified by Supabase, operator approval plus private role required', async () => {
   const { client, calls } = mock({ admin: true });
   await authenticate(client, { ...credentials, role: 'admin', username: 'adminposyandu' });
-  assert.equal(calls[0][1].email, 'admin@posyandu.com');
+  assert.equal(calls[0][1].email, 'adminposyandu@accounts.posyandupintar.invalid');
   assert.deepEqual(calls.map(c => c[0]), ['auth', 'user', 'is_verified', 'is_admin']);
 });
 test('parent password path rejected before Auth or table access', async () => {
