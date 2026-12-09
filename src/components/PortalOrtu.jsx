@@ -1,5 +1,6 @@
 // src/components/PortalOrtu.jsx
 import React, { useState } from 'react';
+import { ageInMonths } from '../utils/childRecords.js';
 import {
   Baby,
   Calendar,
@@ -127,7 +128,7 @@ export default function PortalOrtu({ child, tenant, onLogout, onOpenTentang }) {
                   </div>
                 </div>
                 <span className="px-3 py-1 rounded-full text-xs font-black bg-teal-50 text-teal-800 border border-teal-200">
-                  {latest.usia || child.usiaBulan} Bulan
+                  {child.tglLahir ? ageInMonths(child.tglLahir, new Date().toISOString().slice(0, 10)) : latest.usia || child.usiaBulan} Bulan
                 </span>
               </div>
 

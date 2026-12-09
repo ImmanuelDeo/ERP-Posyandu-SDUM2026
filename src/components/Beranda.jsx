@@ -48,7 +48,7 @@ export default function Beranda() {
           <ShieldCheck className="w-4 h-4 text-emerald-300" />
           <div className="text-left text-[11px]">
             <span className="block text-teal-100 font-medium leading-none">Isolasi Data:</span>
-            <strong className="text-white font-bold leading-tight">{isOfflineMode ? 'Mode mandiri — data lokal' : demo ? 'Simulasi browser — bukan RLS' : 'Aktif (RLS Protected)'}</strong>
+            <strong className="text-white font-bold leading-tight">{isOfflineMode ? 'Mode mandiri — data lokal' : demo ? 'Simulasi browser — bukan RLS' : 'Tersinkron ke server'}</strong>
           </div>
         </div>
       </div>

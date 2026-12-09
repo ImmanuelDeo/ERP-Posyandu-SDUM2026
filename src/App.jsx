@@ -34,7 +34,7 @@ function AppContent() {
   }
   if (account.role === 'parent') {
     const child = account.childId ? tenant.children.find(c => c.id === account.childId) : tenant.children[0];
-    return <><div className="p-3 bg-teal-50 flex gap-3"><span>Catatan anak • hanya baca</span><button onClick={() => refresh().catch(() => {})}>Muat ulang</button></div><PortalOrtu child={child} tenant={tenant} onLogout={handleLogout} onOpenTentang={handleOpenTentang} /></>;
+    return <PortalOrtu child={child} tenant={tenant} onLogout={handleLogout} onOpenTentang={handleOpenTentang} />;
   }
   // TAMPILAN D: DASHBOARD UTAMA OPERASIONAL POSYANDU (ADMIN / KADER)
   const navItems = [
